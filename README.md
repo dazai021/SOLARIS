@@ -2,6 +2,10 @@
 
 SOLARIS is an interactive, scientifically grounded 3D Solar System exploration web application built with React, TypeScript, Vite, Three.js, and React Three Fiber.
 
+## Project Preview
+
+![SOLARIS 3D Solar System Explorer Overview](screenshots/solaris-overview.jpg)
+
 ## Features
 
 - **Sun & Eight Planets:** Photographic-textured Sun with layered corona, prominences, and point lighting, plus Mercury, Venus, Earth (clouds, night lights, normal/specular maps, Fresnel atmosphere), Mars, Jupiter, Saturn (radial C/B/A rings + Cassini Division), Uranus, and Neptune, set inside a 3D Milky Way and deep-space starfield.
