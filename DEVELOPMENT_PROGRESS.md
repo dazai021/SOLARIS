@@ -1,6 +1,6 @@
 # SOLARIS --- Development Progress
 
-**Project status:** Final planetary & solar information panels complete; awaiting user approval\
+**Project status:** Fully draggable 3-mode control panel complete and browser-verified; ready for approval\
 **Current release:** 1.0-rc.1 --- Release validation (blocked on manual checks)\
 **Last updated:** 2026-12-12
 
@@ -1186,6 +1186,70 @@ React + TypeScript + Three.js / R3F + Zustand architecture in
     run; Vite chunk-size warning (>500 kB due to Three.js bundle)
     deferred for later optimization.
 -   Next task: Phase 2 --- Sun and planets (awaiting user approval).
+
+### 2026-12-12 --- Fully Draggable Control Panel (Mobile + Laptop + Desktop)
+
+-   Changes:
+    -   Created `src/components/controls/panelDragUtils.ts` (`clampPanelPosition`) and `src/components/controls/panelDragUtils.test.ts` to clamp 2D floating panel coordinates within viewport bounds across drags, mode switches, resizes, and orientation changes.
+    -   Refactored `src/components/controls/SimulationControls.tsx`, `src/components/controls/SimulationControls.css`, and `src/app/App.tsx` so the simulation control panel renders inside `.solaris-viewport` with a dedicated `.sim-drag-handle` (`touch-action: none`, pointer capture, `stopPropagation`, `Dock` button / double-click reset), supporting free 2D mouse and one-finger touch dragging while preserving all existing controls and keeping `MusicControls` mounted across `Expanded`, `Compact`, and `Hidden` modes.
+-   Files changed: `src/components/controls/panelDragUtils.ts`, `src/components/controls/panelDragUtils.test.ts`, `src/components/controls/SimulationControls.tsx`, `src/components/controls/SimulationControls.css`, `src/app/App.tsx`.
+-   Checks run: All 12 unit test files (`node`), `npm.cmd run build` (`tsc -b && vite build`), `npm.cmd run lint` (`oxlint`), and live browser verification on `http://localhost:4173/` across desktop (`1280×800`) and mobile (`393×852`, `390×844`, `440×956`).
+-   Results: All 12 unit test files passed; `npm.cmd run build` passed (78 modules, `845ms`); `npm.cmd run lint` passed (0 warnings, 0 errors across 57 files); live browser verified 2D mouse & touch dragging, edge clamping, position preservation across `Expanded` / `Compact` (`301.98×96.4` desktop, `293.98×96.4` mobile) / `Hidden` (`Controls` restore pill), `Dock` reset, normal button/slider clicks without triggering drag, resize/orientation re-clamping, and zero overlap between top-right `Controls` pill and top-left `SelectionBadge`.
+-   Remaining issues: None blocking; ready to commit and push to `origin/main` upon user approval.
+-   Next task: Await user approval.
+
+### 2026-12-12 --- Collapsible Control Dashboard (Mobile + Desktop)
+
+-   Changes:
+    -   Added `DashboardMode` (`"expanded" | "compact" | "hidden"`) to `src/components/layout/AppShell.tsx`, `src/components/layout/AppShell.css`, and `src/app/App.tsx`, hiding the bottom dock and footer in `compact` and `hidden` modes so `.solaris-viewport` (and the WebGL `<Canvas>`) expands to use the full available screen space.
+    -   Added `Compact` and `Hide UI` buttons to `src/components/controls/SimulationControls.tsx` while keeping `<SimulationControls />` and `<MusicControls />` mounted (via `.sim-controls-dock-hidden`) so background music, simulation clock, speed, and rotation states are never interrupted.
+    -   Added `FloatingDashboardOverlay` (`src/components/controls/SimulationControls.tsx` & `SimulationControls.css`) rendering a floating Compact toolbar (`Play`/`Pause`, `Spin On`/`Spin Off`, `Overview`, `Expand`, `Hide`) and a floating `Controls` restore pill in `hidden` mode, anchored bottom-left on desktop and top-left inside `.solaris-viewport` on mobile (`<= 640px`) with safe-area insets to avoid overlapping the 3D scene or `BodyInfoPanel`.
+-   Files changed: `src/app/App.tsx`, `src/components/layout/AppShell.tsx`, `src/components/layout/AppShell.css`, `src/components/controls/SimulationControls.tsx`, `src/components/controls/SimulationControls.css`.
+-   Checks run: All 11 unit test files (`node`), `npm.cmd run build` (`tsc -b && vite build`), `npm.cmd run lint` (`oxlint`), and autonomous browser verification on `http://localhost:4173/` across desktop (`1280×800`) and mobile (`393×852`, `390×844`, `440×956`).
+-   Results:
+    -   Autonomous browser verifier rated **APPROVED WITH MINOR ISSUES**: confirmed 3D Solar System rendering, continuous 360° axial rotation on Earth/planets/Sun, Moon orbital motion, RotationControls (`Spin On`/`Spin Off`, `0.5x`–`4x`, `Reset Spin`, per-body `Pause`/`Resume`), desktop mouse orbit/zoom/pan/double-click focus, collapsible dashboard (`Expanded`/`Compact`/`Hide UI`/`Controls`), mobile draggable bottom sheet (`Collapse`/`Minimize`/`Expand`/`Close`), and zero horizontal overflow at `393×852`, `390×844`, and `440×956`.
+    -   Post-verification fixes applied: moved mobile `.sim-floating-compact` and `.sim-floating-restore` to top-right (`right: var(--space-2)`) so they no longer overlap the top-left `SelectionBadge`; reset mobile `sheetState` to `"expanded"` when clicking `Close` so re-selecting the same body opens expanded.
+    -   All 11 unit test files, `npm.cmd run build` (77 modules), and `npm.cmd run lint` (0 warnings, 0 errors) passed after the final edit.
+-   Remaining issues: Minor desktop search placeholder text truncation (`"Search planets & moon"`), initial browser media-range `net::ERR_ABORTED` before `/audio/background-music.mp3` streams with HTTP `206`, and re-checking the two post-verification CSS/state fixes in a browser.
+-   Next task: Await user approval or manual browser verification.
+
+### 2026-12-12 --- 360° Celestial Rotation & Smooth Mobile Navigation
+
+-   Changes:
+    -   Created `src/simulation/rotation/rotationState.ts` (`RotationController`) synchronized with `SimulationDriver` in `src/three/scene/SolarisCanvas.tsx`, supporting continuous 360° axial rotation, prograde/retrograde direction preservation, global Play/Pause, speed presets (`0.5x`, `1x`, `2x`, `4x`), Reset Spin, and per-body axial pause/resume without resetting angles on selection change.
+    -   Integrated `RotationController` and `onDoubleClick` focus into `src/three/planets/Planet.tsx`, `src/three/moons/Moon.tsx` (adding axial rotation to all 18 moons), and `src/three/planets/Sun.tsx`, plus `requestBodyFocus` in `src/store/selectionStore.ts`.
+    -   Added `src/components/controls/RotationControls.tsx` and wired it into `src/components/controls/SimulationControls.tsx`.
+    -   Added `getCameraControlTuning(isTouchDevice)` in `src/three/camera/cameraFocus.ts` and updated `src/three/camera/CameraControls.tsx` with touch detection, lower mobile `rotateSpeed`/`zoomSpeed`/`panSpeed`, higher mobile `dampingFactor`, `THREE.TOUCH.ROTATE` + `THREE.TOUCH.DOLLY_PAN` (one-finger rotate, two-finger pinch zoom, two-finger pan), and focus-request tracking.
+    -   Added `src/simulation/rotation/rotationState.test.ts` and extended `src/three/camera/cameraFocus.test.ts`.
+-   Files changed: `src/simulation/rotation/rotationState.ts`, `src/simulation/rotation/rotationState.test.ts`, `src/three/scene/SolarisCanvas.tsx`, `src/three/planets/Planet.tsx`, `src/three/moons/Moon.tsx`, `src/three/planets/Sun.tsx`, `src/store/selectionStore.ts`, `src/three/camera/cameraFocus.ts`, `src/three/camera/cameraFocus.test.ts`, `src/three/camera/CameraControls.tsx`, `src/components/controls/RotationControls.tsx`, `src/components/controls/SimulationControls.tsx`.
+-   Checks run: All 11 unit test files (`node`), `npm.cmd run build` (`tsc -b && vite build`), `npm.cmd run lint` (`oxlint`); live browser subagent (`flash`) failed with `RESOURCE_EXHAUSTED (code 429)`, so browser verification was not performed by the agent.
+-   Results: All 11 unit test files passed; `npm.cmd run build` passed (77 modules, `1.37s`); `npm.cmd run lint` passed (0 warnings, 0 errors across 55 files). Local production preview started at `http://localhost:4173/` with a manual verification checklist provided to the user.
+-   Remaining issues: Live browser verification of Sun/planet/moon 360° axial rotation, rotation controls, desktop mouse navigation, and mobile touch navigation (`393×852`, `390×844`) remains **Not tested** pending manual browser inspection.
+-   Next task: Await user approval (or manual browser check / instruction on browser subagent).
+
+### 2026-12-12 --- Mobile Draggable Information Panel & 9-Section Scientific Order
+
+-   Changes:
+    -   Transformed `src/components/panels/BodyInfoPanel.tsx` and `src/components/panels/BodyInfoPanel.css` into a 3-state draggable mobile bottom sheet (`expanded` / `collapsed` / `minimized`) at `<= 640px` using pointer-capture drag gestures on `.body-info-drag-zone` (`touch-action: none`, `stopPropagation`, `48px` threshold) and keyboard-accessible handle/buttons (`Collapse`, `Minimize`, `Expand`, `Close`), while preserving the desktop floating card layout.
+    -   Enforced the exact 9-section order across the Sun, all 8 planets, and all 18 moons: (1) Overview, (2) Physical Properties (strictly Diameter, Mass, Surface Gravity, Mean Density), (3) Moons / Natural Satellites (with clickable modeled moon summaries showing diameter, orbital period, and parent distance), (4) Fun Fact, (5) Average Temperature, (6) Orbital Information, (7) Composition & Atmosphere, (8) Discovery, (9) Sources & Notes.
+    -   Added educational introductions, unique fun facts, and NASA/JPL surface temperature data for all 18 moons in `src/data/educationalInfo.ts` and `src/data/scientificProfile.ts` (exposing `modeledMoons`).
+    -   Made the Sun selectable and searchable in `src/store/selectionStore.ts`, `src/utils/searchBodies.ts`, `src/three/camera/cameraFocus.ts`, and `src/three/planets/Sun.tsx` (updating `selectionStore.test.ts` and `searchBodies.test.ts` to 27 bodies and `scientificProfile.test.ts` to validate all 27 profiles).
+-   Files changed: `src/components/panels/BodyInfoPanel.tsx`, `src/components/panels/BodyInfoPanel.css`, `src/data/educationalInfo.ts`, `src/data/scientificProfile.ts`, `src/data/scientificProfile.test.ts`, `src/store/selectionStore.ts`, `src/store/selectionStore.test.ts`, `src/utils/searchBodies.ts`, `src/utils/searchBodies.test.ts`, `src/three/camera/cameraFocus.ts`, `src/three/planets/Sun.tsx`.
+-   Checks run: All 10 unit test files (`node`), `npm.cmd run build` (`tsc -b && vite build`), `npm.cmd run lint` (`oxlint`), and live browser verification on `http://localhost:4173/` at `440×956`, `393×852`, `390×844`, and desktop `1280×800`.
+-   Results: All 10 unit tests passed; build passed (75 modules, `623ms`); lint passed (0 warnings, 0 errors across 52 files); live browser verified pointer drag `expanded -> collapsed -> minimized -> expanded`, 3D Earth visibility when collapsed, exact 9-section order (Earth, Sun, Saturn -> Titan), zero horizontal overflow, accessible bottom controls, and preserved desktop layout.
+-   Remaining issues: None blocking; changes are ready to be committed and pushed to `origin/main` for Vercel redeployment upon user approval.
+-   Next task: Await user approval.
+
+### 2026-12-12 --- Mobile Information Panel Scroll Fix
+
+-   Changes:
+    -   Refactored `src/components/panels/BodyInfoPanel.tsx` and `src/components/panels/BodyInfoPanel.css` to separate the pinned `.body-info-header` (`flex-shrink: 0`) from a dedicated `.body-info-scroll` body (`flex: 1; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; touch-action: pan-y`), preventing flexbox child shrinking and enabling smooth touch scrolling on mobile.
+    -   Added automatic scroll-to-top reset on `selectedId` change and increased mobile sheet `max-height` to `66%` while keeping bottom simulation controls and footer accessible.
+-   Files changed: `src/components/panels/BodyInfoPanel.tsx`, `src/components/panels/BodyInfoPanel.css`.
+-   Checks run: All 10 unit test files (`node`), `npm.cmd run build` (`tsc -b && vite build`), `npm.cmd run lint` (`oxlint`), and live mobile browser verification on `http://localhost:4173/` at `440×956` and `390×844`.
+-   Results: All 10 unit tests passed; build passed (75 modules); lint passed (0 warnings, 0 errors); live mobile browser verified pinned header, smooth vertical scrolling to the bottom of every section (Overview, Physical Properties, Orbital Information, Moons, Fun Fact, Composition & Atmosphere, Discovery where present, Sources & Notes), zero horizontal overflow, accessible simulation controls, object switching (Earth, Jupiter, Saturn, Titan), and Close behavior.
+-   Remaining issues: Searching `"Sun"` returns no match because `searchBodies` indexes only the 8 planets and 18 moons (pre-existing behavior); Earth has `discovery: null` so no Discovery section is rendered for Earth.
+-   Next task: Commit and push fix to `origin/main` so Vercel redeploys automatically, or await user approval.
 
 ### 2026-12-12 --- Expanded Scientific Information Panels (Sun & 8 Planets)
 

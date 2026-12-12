@@ -8,10 +8,43 @@ import { computeMoonScenePosition } from "../../simulation/orbital/moonOrbits.ts
 import {
   getMoonDisplayRadius,
   getPlanetDisplayRadius,
+  SUN_DISPLAY_RADIUS,
 } from "../../utils/scale.ts";
 
 export const OVERVIEW_CAMERA_POSITION: Vector3Tuple = [0, 14, 44];
 export const OVERVIEW_TARGET: Vector3Tuple = [0, 0, 0];
+
+export interface CameraControlTuning {
+  rotateSpeed: number;
+  zoomSpeed: number;
+  panSpeed: number;
+  dampingFactor: number;
+  enablePan: boolean;
+}
+
+/**
+ * Returns touch-tuned camera sensitivities for mobile/coarse pointers so
+ * one-finger orbit, two-finger pinch zoom, and two-finger pan feel precise,
+ * while preserving responsive desktop mouse navigation.
+ */
+export function getCameraControlTuning(isTouchDevice: boolean): CameraControlTuning {
+  if (isTouchDevice) {
+    return {
+      rotateSpeed: 0.4,
+      zoomSpeed: 0.52,
+      panSpeed: 0.52,
+      dampingFactor: 0.085,
+      enablePan: true,
+    };
+  }
+  return {
+    rotateSpeed: 0.85,
+    zoomSpeed: 0.9,
+    panSpeed: 0.8,
+    dampingFactor: 0.06,
+    enablePan: true,
+  };
+}
 
 /**
  * Returns an aspect-aware overview camera position so outer planets remain
@@ -41,6 +74,10 @@ export function getBodyFocusWorldPosition(
   bodyId: string,
   simulationDaysSinceEpoch: number
 ): Vector3Tuple | null {
+  if (bodyId === "sun") {
+    return [0, 0, 0];
+  }
+
   const planet = planetsById.get(bodyId);
   if (planet?.orbit) {
     return computeDisplayOrbitPosition(planet.orbit, simulationDaysSinceEpoch);
@@ -62,6 +99,10 @@ export function getBodyFocusWorldPosition(
  * display radius (accounting for Saturn's ring span).
  */
 export function getFocusDistance(bodyId: string): number {
+  if (bodyId === "sun") {
+    return SUN_DISPLAY_RADIUS * 3.4;
+  }
+
   const planet = planetsById.get(bodyId);
   if (planet) {
     const r = getPlanetDisplayRadius(planet.meanRadiusKm);

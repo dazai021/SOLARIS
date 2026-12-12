@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useRef } from "react";
-import { useFrame, useThree } from "@react-three/fiber";
+import { useFrame, useThree, type ThreeEvent } from "@react-three/fiber";
 import * as THREE from "three";
 import { simulationClock } from "../../simulation/clock/simulationClock";
+import { rotationController } from "../../simulation/rotation/rotationState";
+import { requestBodyFocus, selectBody } from "../../store/selectionStore";
 import type { CelestialBody } from "../../types/celestial";
 import { SUN_DISPLAY_RADIUS } from "../../utils/scale";
 import { createSunSurfaceTexture } from "../materials/proceduralTextures";
@@ -160,16 +162,32 @@ export function Sun({ body, effectsEnabled = true }: SunProps) {
       }
     }
 
-    const spin = clampedDelta * 0.03;
+    const axialAngle = rotationController.getBodyRotationAngleRad(
+      body.id,
+      body.rotation?.periodHours ?? 609.12
+    );
     if (photosphereRef.current) {
-      photosphereRef.current.rotation.y += spin;
+      photosphereRef.current.rotation.y = axialAngle * 0.25;
     }
     if (loopsGroupRef.current) {
-      loopsGroupRef.current.rotation.y += spin;
+      loopsGroupRef.current.rotation.y = axialAngle * 0.25;
     }
   });
 
   const coronaQuadSize = SUN_DISPLAY_RADIUS * 3.4;
+
+  const handleSelect = (event: ThreeEvent<MouseEvent>) => {
+    if (event.delta > 5) {
+      return;
+    }
+    event.stopPropagation();
+    selectBody(body.id);
+  };
+
+  const handleDoubleFocus = (event: ThreeEvent<MouseEvent>) => {
+    event.stopPropagation();
+    requestBodyFocus(body.id);
+  };
 
   return (
     <group name={body.id}>
@@ -182,7 +200,19 @@ export function Sun({ body, effectsEnabled = true }: SunProps) {
       />
 
       {/* Spherical active photosphere */}
-      <mesh ref={photosphereRef} material={sunMaterial}>
+      <mesh
+        ref={photosphereRef}
+        material={sunMaterial}
+        onClick={handleSelect}
+        onDoubleClick={handleDoubleFocus}
+        onPointerOver={(e) => {
+          e.stopPropagation();
+          document.body.style.cursor = "pointer";
+        }}
+        onPointerOut={() => {
+          document.body.style.cursor = "auto";
+        }}
+      >
         <sphereGeometry args={[SUN_DISPLAY_RADIUS, 64, 64]} />
       </mesh>
 

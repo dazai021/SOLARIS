@@ -4,17 +4,29 @@ import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { simulationClock } from "../../simulation/clock/simulationClock";
 import {
+  useFocusRequestVersion,
   useOverviewResetVersion,
   useSelectedBodyId,
 } from "../../store/selectionStore";
 import {
   getBodyFocusWorldPosition,
+  getCameraControlTuning,
   getFocusDistance,
   getOverviewCameraPosition,
   OVERVIEW_TARGET,
 } from "./cameraFocus";
 
-const DAMP_SPEED = 5;
+const DAMP_SPEED = 5.5;
+
+function detectTouchNavigation(): boolean {
+  if (typeof window === "undefined") {
+    return false;
+  }
+  const coarsePointer = window.matchMedia?.("(pointer: coarse)").matches ?? false;
+  const hasTouchPoints =
+    typeof navigator !== "undefined" && navigator.maxTouchPoints > 0;
+  return coarsePointer || hasTouchPoints || window.innerWidth <= 640;
+}
 
 function prefersReducedMotion(): boolean {
   if (typeof window === "undefined" || !window.matchMedia) {
@@ -31,6 +43,7 @@ export function CameraControls() {
   const { camera, gl } = useThree();
   const selectedBodyId = useSelectedBodyId();
   const overviewResetVersion = useOverviewResetVersion();
+  const focusRequestVersion = useFocusRequestVersion();
 
   const isTransitioningRef = useRef(false);
   const transitionModeRef = useRef<"focus" | "overview" | null>(null);
@@ -44,14 +57,38 @@ export function CameraControls() {
 
   const controls = useMemo(() => {
     const instance = new OrbitControls(camera, gl.domElement);
+    const tuning = getCameraControlTuning(detectTouchNavigation());
     instance.enableDamping = true;
-    instance.dampingFactor = 0.06;
-    instance.enablePan = false;
+    instance.dampingFactor = tuning.dampingFactor;
+    instance.enablePan = tuning.enablePan;
+    instance.screenSpacePanning = true;
+    instance.rotateSpeed = tuning.rotateSpeed;
+    instance.zoomSpeed = tuning.zoomSpeed;
+    instance.panSpeed = tuning.panSpeed;
+    instance.touches = {
+      ONE: THREE.TOUCH.ROTATE,
+      TWO: THREE.TOUCH.DOLLY_PAN,
+    };
     instance.minDistance = 0.6;
     instance.maxDistance = 180;
     instance.target.set(...OVERVIEW_TARGET);
     return instance;
   }, [camera, gl.domElement]);
+
+  useEffect(() => {
+    const applyResponsiveTuning = () => {
+      const tuning = getCameraControlTuning(detectTouchNavigation());
+      controls.dampingFactor = tuning.dampingFactor;
+      controls.rotateSpeed = tuning.rotateSpeed;
+      controls.zoomSpeed = tuning.zoomSpeed;
+      controls.panSpeed = tuning.panSpeed;
+      controls.enablePan = tuning.enablePan;
+    };
+    window.addEventListener("resize", applyResponsiveTuning);
+    return () => {
+      window.removeEventListener("resize", applyResponsiveTuning);
+    };
+  }, [controls]);
 
   useEffect(() => {
     const handleStart = () => {
@@ -83,7 +120,7 @@ export function CameraControls() {
       isTransitioningRef.current = false;
       lastTrackedPosRef.current = null;
     }
-  }, [selectedBodyId, overviewResetVersion]);
+  }, [selectedBodyId, overviewResetVersion, focusRequestVersion]);
 
   useFrame((_, delta) => {
     const clampedDelta = Math.min(delta, 0.1);

@@ -1,5 +1,5 @@
 import { MOONS_DATA } from "../data/moons/moons.ts";
-import { PLANETS_DATA } from "../data/planets/planets.ts";
+import { PLANETS_DATA, SUN_DATA } from "../data/planets/planets.ts";
 import { SimulationClock } from "../simulation/clock/simulationClock.ts";
 import {
   clearSelection,
@@ -14,10 +14,10 @@ function assert(condition: unknown, message: string): asserts condition {
   }
 }
 
-const allBodies = [...PLANETS_DATA, ...MOONS_DATA];
+const allBodies = [SUN_DATA, ...PLANETS_DATA, ...MOONS_DATA];
 assert(
-  allBodies.length === 26,
-  `Expected 26 selectable bodies (8 planets + 18 moons), got ${allBodies.length}`
+  allBodies.length === 27,
+  `Expected 27 selectable bodies (Sun + 8 planets + 18 moons), got ${allBodies.length}`
 );
 
 // 1. Test selecting every planet and moon

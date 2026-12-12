@@ -27,6 +27,14 @@ export interface ScientificMeasurement<T> {
   unit: string | null;
 }
 
+export interface ModeledMoonSummary {
+  id: string;
+  name: string;
+  diameterKm: number;
+  orbitalPeriodDays: number;
+  distanceFromParentKm: number;
+}
+
 export interface BodyScientificRecord {
   id: string;
   name: string;
@@ -51,6 +59,7 @@ export interface BodyScientificRecord {
   discovery: string | null;
   knownMoons: KnownMoonCountInfo | null;
   modeledMoonsCount: number;
+  modeledMoons: ModeledMoonSummary[];
   solarMetrics: SolarSpecificMetrics | null;
   funFact: string | null;
   notableCharacteristics: string[];
@@ -61,12 +70,17 @@ const ALL_BODIES: CelestialBody[] = [SUN_DATA, ...PLANETS_DATA, ...MOONS_DATA];
 const BODIES_BY_ID = new Map<string, CelestialBody>(
   ALL_BODIES.map((body) => [body.id, body])
 );
-const MODELED_MOONS_BY_PARENT = new Map<string, number>();
+const MODELED_MOONS_BY_PARENT = new Map<string, ModeledMoonSummary[]>();
 for (const moon of MOONS_DATA) {
-  MODELED_MOONS_BY_PARENT.set(
-    moon.parentId,
-    (MODELED_MOONS_BY_PARENT.get(moon.parentId) ?? 0) + 1
-  );
+  const list = MODELED_MOONS_BY_PARENT.get(moon.parentId) ?? [];
+  list.push({
+    id: moon.id,
+    name: moon.name,
+    diameterKm: Math.round(moon.meanRadiusKm * 2 * 10) / 10,
+    orbitalPeriodDays: moon.orbit.periodDays,
+    distanceFromParentKm: moon.orbit.semiMajorAxisKm,
+  });
+  MODELED_MOONS_BY_PARENT.set(moon.parentId, list);
 }
 
 function mergeSources(base: DataSource[], extra: DataSource[]): DataSource[] {
@@ -96,8 +110,10 @@ export function getBodyScientificRecord(
   const parent = body.parentId ? BODIES_BY_ID.get(body.parentId) ?? null : null;
   const educational = EDUCATIONAL_PROFILES[body.id] ?? null;
 
-  const thumbnailPath =
-    educational?.thumbnailPath ?? (body.id === "moon" ? "textures/2k_moon.jpg" : null);
+  const rawThumb =
+    educational?.thumbnailPath || (body.id === "moon" ? "textures/2k_moon.jpg" : "");
+  const thumbnailPath = rawThumb.length > 0 ? rawThumb : null;
+  const modeledMoons = MODELED_MOONS_BY_PARENT.get(body.id) ?? [];
 
   const avgDistanceAU =
     body.kind === "planet" && body.orbit
@@ -164,7 +180,8 @@ export function getBodyScientificRecord(
       body.scientificProfile.atmosphereSummary,
     discovery: body.scientificProfile.discovery,
     knownMoons: educational?.knownMoons ?? null,
-    modeledMoonsCount: MODELED_MOONS_BY_PARENT.get(body.id) ?? 0,
+    modeledMoonsCount: modeledMoons.length,
+    modeledMoons,
     solarMetrics: educational?.solarMetrics ?? null,
     funFact: educational?.funFact ?? null,
     notableCharacteristics: body.notableCharacteristics ?? [],

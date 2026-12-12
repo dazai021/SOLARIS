@@ -145,6 +145,24 @@ assert(
   "Sun educational profile check failed"
 );
 
+const seenAllFunFacts = new Set<string>();
+for (const record of records) {
+  assert(
+    record.introduction !== null && record.introduction.length > 15,
+    `${record.id} missing introduction`
+  );
+  assert(
+    record.funFact !== null && record.funFact.length > 10,
+    `${record.id} missing funFact`
+  );
+  assert(!seenAllFunFacts.has(record.funFact), `Duplicate funFact for ${record.id}`);
+  seenAllFunFacts.add(record.funFact);
+  assert(
+    record.modeledMoons.length === record.modeledMoonsCount,
+    `${record.id} modeledMoons length mismatch`
+  );
+}
+
 console.log(
   `Validated scientific data schema and units for all ${records.length} celestial bodies.`
 );

@@ -3,7 +3,9 @@ import { useFrame, type ThreeEvent } from "@react-three/fiber";
 import * as THREE from "three";
 import { simulationClock } from "../../simulation/clock/simulationClock";
 import { computeMoonRelativeDisplayPosition } from "../../simulation/orbital/moonOrbits";
+import { rotationController } from "../../simulation/rotation/rotationState";
 import {
+  requestBodyFocus,
   selectBody,
   useSelectedBodyId,
 } from "../../store/selectionStore";
@@ -27,6 +29,7 @@ interface MoonProps {
  */
 export function Moon({ moon, parentPlanet }: MoonProps) {
   const groupRef = useRef<THREE.Group>(null);
+  const surfaceRef = useRef<THREE.Mesh>(null);
   const parentDisplayRadius = getPlanetDisplayRadius(parentPlanet.meanRadiusKm);
   const displayRadius = getMoonDisplayRadius(
     moon.meanRadiusKm,
@@ -54,6 +57,11 @@ export function Moon({ moon, parentPlanet }: MoonProps) {
     }
   };
 
+  const handleDoubleFocus = (event: ThreeEvent<MouseEvent>) => {
+    event.stopPropagation();
+    requestBodyFocus(moon.id);
+  };
+
   const fallbackSurface = useMemo(() => createMoonSurfaceTexture(moon), [moon]);
   const surfaceTexture = useAsyncTexture(
     BODY_TEXTURE_URLS[moon.id] ?? null,
@@ -77,12 +85,21 @@ export function Moon({ moon, parentPlanet }: MoonProps) {
       simulationClock.getSimulationDays()
     );
     groupRef.current.position.set(x, y, z);
+
+    if (surfaceRef.current) {
+      surfaceRef.current.rotation.y = rotationController.getBodyRotationAngleRad(
+        moon.id,
+        moon.rotation?.periodHours ?? moon.orbit.periodDays * 24
+      );
+    }
   });
 
   return (
     <group ref={groupRef} name={moon.id} position={initialPosition}>
       <mesh
+        ref={surfaceRef}
         onClick={handleSelect}
+        onDoubleClick={handleDoubleFocus}
         onPointerOver={(e) => {
           e.stopPropagation();
           document.body.style.cursor = "pointer";

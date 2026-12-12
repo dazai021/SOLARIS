@@ -1,5 +1,5 @@
 import { MOONS_DATA } from "../data/moons/moons.ts";
-import { PLANETS_DATA } from "../data/planets/planets.ts";
+import { PLANETS_DATA, SUN_DATA } from "../data/planets/planets.ts";
 import type { CelestialBodyKind } from "../types/celestial.ts";
 
 export interface SearchBodyResult {
@@ -13,6 +13,11 @@ export interface SearchBodyResult {
 const planetsById = new Map(PLANETS_DATA.map((p) => [p.id, p]));
 
 const ALL_SEARCHABLE_BODIES: SearchBodyResult[] = [
+  {
+    id: SUN_DATA.id,
+    name: SUN_DATA.name,
+    kind: SUN_DATA.kind,
+  },
   ...PLANETS_DATA.map((planet) => ({
     id: planet.id,
     name: planet.name,

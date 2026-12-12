@@ -74,7 +74,7 @@ This file tracks actionable work. Keep tasks small and verifiable.
 -   [x] Add adaptive rendering quality.
 -   [ ] Profile desktop performance. (Release limitation: pending manual browser FPS profiling; see `DEVELOPMENT_PROGRESS.md` Section 3A)
 -   [ ] Profile mobile performance. (Release limitation: pending manual device FPS profiling; see `DEVELOPMENT_PROGRESS.md` Section 3A)
--   [x] Test production build. (Verified after final planetary information panel polish: 10/10 unit tests, `tsc -b && vite build`, and 0-warning `oxlint`; live browser panel inspection pending manual verification)
+-   [x] Test production build. (Verified after 2D draggable 3-mode control panel: 12/12 unit tests, `tsc -b && vite build`, 0-warning `oxlint`, and live browser verification at `1280×800`, `393×852`, `390×844`, and `440×956`)
 
 ## Bugs
 

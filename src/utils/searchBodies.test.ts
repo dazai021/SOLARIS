@@ -1,5 +1,5 @@
 import { MOONS_DATA } from "../data/moons/moons.ts";
-import { PLANETS_DATA } from "../data/planets/planets.ts";
+import { PLANETS_DATA, SUN_DATA } from "../data/planets/planets.ts";
 import { searchCelestialBodies } from "./searchBodies.ts";
 
 function assert(condition: unknown, message: string): asserts condition {
@@ -8,15 +8,15 @@ function assert(condition: unknown, message: string): asserts condition {
   }
 }
 
-// 1. Empty query returns all 26 objects (8 planets + 18 moons)
+// 1. Empty query returns all 27 objects (Sun + 8 planets + 18 moons)
 const allResults = searchCelestialBodies("");
 assert(
-  allResults.length === 26,
-  `Expected 26 searchable objects, got ${allResults.length}`
+  allResults.length === 27,
+  `Expected 27 searchable objects, got ${allResults.length}`
 );
 
-// 2. Every planet and moon is individually searchable
-for (const body of [...PLANETS_DATA, ...MOONS_DATA]) {
+// 2. Sun, every planet, and every moon is individually searchable
+for (const body of [SUN_DATA, ...PLANETS_DATA, ...MOONS_DATA]) {
   const matches = searchCelestialBodies(body.name);
   assert(
     matches.some((m) => m.id === body.id),

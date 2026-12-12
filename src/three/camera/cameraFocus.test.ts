@@ -2,6 +2,7 @@ import { MOONS_DATA } from "../../data/moons/moons.ts";
 import { PLANETS_DATA } from "../../data/planets/planets.ts";
 import {
   getBodyFocusWorldPosition,
+  getCameraControlTuning,
   getFocusDistance,
   getOverviewCameraPosition,
   OVERVIEW_CAMERA_POSITION,
@@ -48,4 +49,20 @@ assert(
   "Portrait overview camera should pull back further than landscape"
 );
 
-console.log("Verified camera focus positions and distances for all 26 bodies.");
+const sunPos = getBodyFocusWorldPosition("sun", 0);
+assert(
+  sunPos !== null && sunPos[0] === 0 && sunPos[1] === 0 && sunPos[2] === 0 && getFocusDistance("sun") > 0,
+  "Sun focus position and distance should be valid"
+);
+
+const touchTuning = getCameraControlTuning(true);
+const desktopTuning = getCameraControlTuning(false);
+assert(
+  touchTuning.rotateSpeed < desktopTuning.rotateSpeed &&
+    touchTuning.zoomSpeed < desktopTuning.zoomSpeed &&
+    touchTuning.enablePan &&
+    desktopTuning.enablePan,
+  "Touch camera tuning should be smoother/less sensitive than desktop and enable panning"
+);
+
+console.log("Verified camera focus positions, distances, and touch/desktop tuning.");

@@ -1,15 +1,111 @@
 .sim-controls {
-  position: relative;
+  position: absolute;
+  left: calc(var(--space-3) + env(safe-area-inset-left, 0px));
+  right: calc(var(--space-3) + env(safe-area-inset-right, 0px));
+  bottom: calc(var(--space-2) + env(safe-area-inset-bottom, 0px));
   z-index: var(--z-hud);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-lg);
+  background-color: var(--color-bg-surface);
+  backdrop-filter: blur(12px);
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.52);
+  transition: border-color var(--transition-fast),
+    box-shadow var(--transition-fast);
+}
+
+.sim-controls-floating {
+  width: min(56rem, calc(100% - 1rem));
+  max-width: calc(100% - 1rem);
+}
+
+.sim-controls-mode-compact {
+  width: max-content;
+  max-width: calc(100% - 1rem);
+  right: auto;
+}
+
+.sim-controls-dragging {
+  transition: none;
+  box-shadow: 0 18px 44px rgba(0, 0, 0, 0.7);
+  border-color: var(--color-accent);
+}
+
+.sim-controls-dock-hidden,
+.sim-controls-body-hidden {
+  display: none;
+}
+
+.sim-drag-handle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding-bottom: 0.25rem;
+  border-bottom: 1px solid var(--color-border-subtle);
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+
+.sim-drag-handle:active {
+  cursor: grabbing;
+}
+
+.sim-drag-grip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  color: var(--color-text-muted);
+}
+
+.sim-drag-pill {
+  width: 2.25rem;
+  height: 0.25rem;
+  border-radius: var(--radius-full);
+  background-color: rgba(148, 163, 184, 0.55);
+}
+
+.sim-drag-hint {
+  font-size: 0.6875rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.sim-drag-mode-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.sim-handle-btn {
+  min-height: 1.65rem;
+  padding: 0.15rem 0.55rem;
+  font-size: 0.7rem;
+}
+
+.sim-compact-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.375rem;
+}
+
+.sim-controls-body {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: var(--space-3);
-  padding: var(--space-2) var(--space-4);
-  background-color: var(--color-bg-surface);
-  border-top: 1px solid var(--color-border-subtle);
-  backdrop-filter: blur(10px);
+  gap: var(--space-2) var(--space-3);
+}
+
+.sim-controls-dock-hidden,
+.sim-controls-body.sim-controls-body-hidden {
+  display: none;
 }
 
 .sim-controls-group {
@@ -20,7 +116,7 @@
 }
 
 .sim-btn {
-  min-height: 2.25rem;
+  min-height: 2.125rem;
   padding: var(--space-1) var(--space-3);
   border: 1px solid var(--color-border-subtle);
   border-radius: var(--radius-sm);
@@ -66,14 +162,81 @@
   color: var(--color-text-secondary);
 }
 
+.sim-compact-btn {
+  min-height: 2rem;
+  padding: 0.25rem 0.6rem;
+  font-size: 0.75rem;
+}
+
+.sim-compact-expand {
+  border-color: var(--color-accent);
+  color: var(--color-accent);
+}
+
+.sim-floating-restore {
+  position: absolute;
+  bottom: calc(var(--space-3) + env(safe-area-inset-bottom, 0px));
+  left: calc(var(--space-3) + env(safe-area-inset-left, 0px));
+  z-index: var(--z-hud);
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 2.25rem;
+  padding: 0.35rem 0.75rem;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-full);
+  background-color: var(--color-bg-surface);
+  color: var(--color-text-primary);
+  font-size: 0.75rem;
+  font-weight: 600;
+  cursor: pointer;
+  backdrop-filter: blur(12px);
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.55);
+  transition: border-color var(--transition-fast),
+    background-color var(--transition-fast);
+}
+
+.sim-floating-restore:hover {
+  border-color: var(--color-accent);
+  background-color: var(--color-accent-subtle);
+}
+
 @media (max-width: 640px) {
   .sim-controls {
-    padding: var(--space-2) var(--space-3);
+    left: calc(var(--space-2) + env(safe-area-inset-left, 0px));
+    right: calc(var(--space-2) + env(safe-area-inset-right, 0px));
+    bottom: calc(var(--space-2) + env(safe-area-inset-bottom, 0px));
+    padding: var(--space-2);
     gap: var(--space-2);
+    max-height: 55%;
+    overflow-y: auto;
+  }
+
+  .sim-controls-floating {
+    width: calc(100% - 1rem);
+  }
+
+  .sim-controls-mode-compact {
+    width: max-content;
+    max-width: calc(100% - 1rem);
   }
 
   .sim-date {
     width: 100%;
     justify-content: space-between;
+  }
+
+  .sim-floating-restore {
+    top: var(--space-2);
+    right: calc(var(--space-2) + env(safe-area-inset-right, 0px));
+    left: auto;
+    bottom: auto;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sim-controls,
+  .sim-floating-restore {
+    transition: none;
   }
 }

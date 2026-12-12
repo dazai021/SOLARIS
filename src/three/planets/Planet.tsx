@@ -3,8 +3,10 @@ import { useFrame, type ThreeEvent } from "@react-three/fiber";
 import * as THREE from "three";
 import { getMoonsByParentId } from "../../data/moons/moons";
 import { simulationClock } from "../../simulation/clock/simulationClock";
+import { rotationController } from "../../simulation/rotation/rotationState";
 import { computeDisplayOrbitPosition } from "../../simulation/orbital/kepler";
 import {
+  requestBodyFocus,
   selectBody,
   useSelectedBodyId,
 } from "../../store/selectionStore";
@@ -74,6 +76,11 @@ export function Planet({
     }
   };
 
+  const handleDoubleFocus = (event: ThreeEvent<MouseEvent>) => {
+    event.stopPropagation();
+    requestBodyFocus(body.id);
+  };
+
   const initialPosition = useMemo<[number, number, number]>(() => {
     if (!body.orbit) {
       return [0, 0, 0];
@@ -84,7 +91,7 @@ export function Planet({
     );
   }, [body.orbit]);
 
-  useFrame((_, delta) => {
+  useFrame(() => {
     if (!body.orbit || !groupRef.current) {
       return;
     }
@@ -94,19 +101,15 @@ export function Planet({
     );
     groupRef.current.position.set(x, y, z);
 
-    if (simulationClock.isPlaying()) {
-      const clampedDelta = Math.min(delta, 0.1);
-      const direction = (body.rotation?.periodHours ?? 24) < 0 ? -1 : 1;
-      const periodRatio = Math.max(
-        0.2,
-        Math.min(2.5, 24 / Math.abs(body.rotation?.periodHours ?? 24))
-      );
-      if (surfaceRef.current) {
-        surfaceRef.current.rotation.y += clampedDelta * 0.35 * periodRatio * direction;
-      }
-      if (cloudsRef.current) {
-        cloudsRef.current.rotation.y += clampedDelta * 0.48 * direction;
-      }
+    const axialAngle = rotationController.getBodyRotationAngleRad(
+      body.id,
+      body.rotation?.periodHours ?? 24
+    );
+    if (surfaceRef.current) {
+      surfaceRef.current.rotation.y = axialAngle;
+    }
+    if (cloudsRef.current) {
+      cloudsRef.current.rotation.y = axialAngle * 1.25;
     }
   });
 
@@ -230,6 +233,7 @@ export function Planet({
           ref={surfaceRef}
           material={earthMaterial ?? undefined}
           onClick={handleSelect}
+          onDoubleClick={handleDoubleFocus}
           onPointerOver={(e) => {
             e.stopPropagation();
             document.body.style.cursor = "pointer";

@@ -7,6 +7,7 @@ import { SelectionBadge } from "../../components/navigation/SelectionBadge";
 import { BodyInfoPanel } from "../../components/panels/BodyInfoPanel";
 import { PLANETS_DATA, SUN_DATA } from "../../data/planets/planets";
 import { simulationClock } from "../../simulation/clock/simulationClock";
+import { rotationController } from "../../simulation/rotation/rotationState";
 import { clearSelection } from "../../store/selectionStore";
 import { CameraControls } from "../camera/CameraControls";
 import { getOverviewCameraPosition } from "../camera/cameraFocus";
@@ -38,6 +39,7 @@ function detectWebGLSupport(): boolean {
 function SimulationDriver() {
   useFrame((_, delta) => {
     simulationClock.advance(delta);
+    rotationController.advance(delta, simulationClock.getSpeedDaysPerSecond());
   });
   return null;
 }
